@@ -1,0 +1,34 @@
+TaskId:
+  name: task_id
+  in: path
+  required: true
+  schema: { type: string }
+
+RunId:
+  name: run_id
+  in: path
+  required: true
+  schema: { type: string }
+
+RunNodeId:
+  name: run_node_id
+  in: path
+  required: true
+  schema: { type: string }
+
+Page:
+  name: page
+  in: query
+  schema:
+    type: integer
+    minimum: 1
+    default: 1
+
+PageSize:
+  name: page_size
+  in: query
+  schema:
+    type: integer
+    minimum: 1
+    maximum: 200
+    default: 20
