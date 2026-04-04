@@ -1,0 +1,83 @@
+BaseResponse:
+  type: object
+  required: [code, message, request_id]
+  properties:
+    code:
+      type: string
+    message:
+      type: string
+    request_id:
+      type: string
+    data:
+      type: object
+      nullable: true
+
+ErrorDetail:
+  type: object
+  properties:
+    field:
+      type: string
+    reason:
+      type: string
+
+ErrorResponse:
+  allOf:
+    - $ref: '#/BaseResponse'
+    - type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum: [INVALID_ARGUMENT, PERMISSION_DENIED, NOT_FOUND, CONFLICT, INTERNAL_ERROR]
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            details:
+              type: array
+              items:
+                $ref: '#/ErrorDetail'
+
+TaskStatus:
+  type: string
+  enum: [DRAFT, DEBUGGING, PENDING_VERIFY, VERIFIED, PUBLISHED, DISABLED]
+
+RunStatus:
+  type: string
+  enum: [QUEUED, RUNNING, SUCCESS, FAILED, WAITING_MANUAL]
+
+CreateTaskRequest:
+  type: object
+  required: [task_code, task_name, category, owner, enabled, trigger_type, work_dir]
+  properties:
+    task_code: { type: string }
+    task_name: { type: string }
+    category: { type: string }
+    description: { type: string }
+    owner: { type: string }
+    enabled: { type: boolean }
+    trigger_type:
+      type: string
+      enum: [MANUAL, CRON]
+    cron_expr:
+      type: string
+      nullable: true
+    work_dir: { type: string }
+    default_params:
+      type: object
+      additionalProperties: true
+    ai_enabled: { type: boolean }
+    ai_scenario_template_id:
+      type: string
+      nullable: true
+
+CreateTaskData:
+  type: object
+  properties:
+    task_id: { type: string }
+    status:
+      $ref: '#/TaskStatus'
+    created_at:
+      type: string
+      format: date-time

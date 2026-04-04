@@ -1,0 +1,1109 @@
+openapi: 3.1.0
+info:
+  title: 浏览器自动采集与智能数据加工任务平台 MVP API
+  version: 0.1.0
+  description: |
+    基于 MVP 后端 API 清单整理的 OpenAPI 初稿，用于前后端联调、Mock 与接口评审。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Tasks
+  - name: Versions
+  - name: Nodes
+  - name: Rules
+  - name: Runs
+  - name: Files
+  - name: AI
+  - name: Security
+  - name: Audit
+  - name: Scheduler
+  - name: Notifications
+paths:
+  /tasks:
+    post:
+      tags: [Tasks]
+      summary: 创建任务
+      operationId: createTask
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BaseResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/CreateTaskResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    get:
+      tags: [Tasks]
+      summary: 任务列表
+      operationId: listTasks
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+        - name: keyword
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /tasks/{task_id}:
+    get:
+      tags: [Tasks]
+      summary: 任务详情
+      operationId: getTask
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Tasks]
+      summary: 更新任务（草稿态）
+      operationId: updateTask
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tasks/{task_id}:run:
+    post:
+      tags: [Tasks, Runs]
+      summary: 手工触发任务
+      operationId: runTask
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunTaskRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BaseResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/RunTaskResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tasks/{task_id}/versions:
+    get:
+      tags: [Versions]
+      summary: 查询版本列表
+      operationId: listTaskVersions
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /tasks/{task_id}/versions:draft-from-published:
+    post:
+      tags: [Versions]
+      summary: 基于发布版创建草稿
+      operationId: createDraftFromPublished
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tasks/{task_id}/versions/{version_id}:verify:
+    post:
+      tags: [Versions]
+      summary: 标记版本已验证
+      operationId: verifyVersion
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tasks/{task_id}/versions/{version_id}:publish:
+    post:
+      tags: [Versions]
+      summary: 发布版本
+      operationId: publishVersion
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tasks/{task_id}/versions/{version_id}:rollback:
+    post:
+      tags: [Versions]
+      summary: 回滚版本
+      operationId: rollbackVersion
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [target_version_id, reason]
+              properties:
+                target_version_id:
+                  type: string
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tasks/{task_id}/versions/{version_id}/nodes:
+    post:
+      tags: [Nodes]
+      summary: 新增节点
+      operationId: createNode
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateNodeRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{task_id}/versions/{version_id}/nodes/{node_id}:
+    patch:
+      tags: [Nodes]
+      summary: 更新节点
+      operationId: updateNode
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+        - $ref: '#/components/parameters/NodeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Nodes]
+      summary: 删除节点
+      operationId: deleteNode
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+        - $ref: '#/components/parameters/NodeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{task_id}/versions/{version_id}/graph:
+    put:
+      tags: [Nodes]
+      summary: 配置节点依赖图
+      operationId: putTaskGraph
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [edges]
+              properties:
+                edges:
+                  type: array
+                  items:
+                    type: object
+                    required: [from, to]
+                    properties:
+                      from:
+                        type: string
+                      to:
+                        type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{task_id}/versions/{version_id}/rules:draft-by-ai:
+    post:
+      tags: [Rules, AI]
+      summary: AI 生成规则草稿
+      operationId: draftRulesByAI
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [input_files, prompt]
+              properties:
+                input_files:
+                  type: array
+                  items:
+                    type: string
+                prompt:
+                  type: string
+                constraints:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /tasks/{task_id}/versions/{version_id}:simulate:
+    post:
+      tags: [Rules, Runs]
+      summary: 模拟运行
+      operationId: simulateVersion
+      parameters:
+        - $ref: '#/components/parameters/TaskId'
+        - $ref: '#/components/parameters/VersionId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/BaseResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          run_id:
+                            type: string
+                          status:
+                            $ref: '#/components/schemas/RunStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /runs:
+    get:
+      tags: [Runs]
+      summary: 运行列表
+      operationId: listRuns
+      parameters:
+        - name: task_id
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RunStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /runs/{run_id}:
+    get:
+      tags: [Runs]
+      summary: 运行详情
+      operationId: getRun
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /runs/{run_id}/nodes:
+    get:
+      tags: [Runs]
+      summary: 运行节点明细
+      operationId: listRunNodes
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /runs/{run_id}/inputs:upload:
+    post:
+      tags: [Files]
+      summary: 上传输入文件
+      operationId: uploadRunInput
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, source_node_id]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                source_node_id:
+                  type: string
+                label:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /runs/{run_id}/lineage:
+    get:
+      tags: [Files]
+      summary: 文件血缘查询
+      operationId: getRunLineage
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+        - name: output_file_id
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /runs/{run_id}/nodes/{run_node_id}:retry:
+    post:
+      tags: [Runs]
+      summary: 节点重试
+      operationId: retryRunNode
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+        - $ref: '#/components/parameters/RunNodeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /runs/{run_id}:resume-from-node:
+    post:
+      tags: [Runs]
+      summary: 从节点恢复执行
+      operationId: resumeRunFromNode
+      parameters:
+        - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [node_id, mode]
+              properties:
+                node_id:
+                  type: string
+                mode:
+                  type: string
+                  enum: [REUSE_EXISTING_INPUTS, RELOAD_INPUTS]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /ai/scenarios:
+    get:
+      tags: [AI]
+      summary: 模型场景列表
+      operationId: listAIScenarios
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [AI]
+      summary: 新建模型场景
+      operationId: createAIScenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /ai/prompts:
+    get:
+      tags: [AI]
+      summary: Prompt 模板列表
+      operationId: listPrompts
+      parameters:
+        - name: scene
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [AI]
+      summary: 新建 Prompt 模板
+      operationId: createPrompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /security/credentials:
+    get:
+      tags: [Security]
+      summary: 凭证列表
+      operationId: listCredentials
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Security]
+      summary: 创建凭证
+      operationId: createCredential
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, credential_type, payload]
+              properties:
+                name:
+                  type: string
+                credential_type:
+                  type: string
+                payload:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /security/domain-whitelist:
+    get:
+      tags: [Security]
+      summary: 域名白名单
+      operationId: getDomainWhitelist
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Security]
+      summary: 更新域名白名单
+      operationId: updateDomainWhitelist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [domains]
+              properties:
+                domains:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /audit/logs:
+    get:
+      tags: [Audit]
+      summary: 审计日志检索
+      operationId: listAuditLogs
+      parameters:
+        - name: actor
+          in: query
+          schema:
+            type: string
+        - name: action
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /scheduler/policies:
+    get:
+      tags: [Scheduler]
+      summary: 调度策略查询
+      operationId: listSchedulerPolicies
+      parameters:
+        - name: task_id
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /notifications/channels:
+    get:
+      tags: [Notifications]
+      summary: 通知渠道列表
+      operationId: listChannels
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BaseResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 20
+    TaskId:
+      name: task_id
+      in: path
+      required: true
+      schema:
+        type: string
+    VersionId:
+      name: version_id
+      in: path
+      required: true
+      schema:
+        type: string
+    NodeId:
+      name: node_id
+      in: path
+      required: true
+      schema:
+        type: string
+    RunId:
+      name: run_id
+      in: path
+      required: true
+      schema:
+        type: string
+    RunNodeId:
+      name: run_node_id
+      in: path
+      required: true
+      schema:
+        type: string
+
+  schemas:
+    BaseResponse:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code:
+          type: string
+          example: OK
+        message:
+          type: string
+          example: success
+        request_id:
+          type: string
+          example: req_01JABCDEF
+        data:
+          type: object
+          nullable: true
+
+    ErrorDetail:
+      type: object
+      properties:
+        field:
+          type: string
+        reason:
+          type: string
+
+    ErrorResponse:
+      allOf:
+        - $ref: '#/components/schemas/BaseResponse'
+        - type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [INVALID_ARGUMENT, PERMISSION_DENIED, NOT_FOUND, CONFLICT, INTERNAL_ERROR]
+            message:
+              type: string
+            data:
+              type: object
+              properties:
+                details:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ErrorDetail'
+
+    TaskStatus:
+      type: string
+      enum: [DRAFT, DEBUGGING, PENDING_VERIFY, VERIFIED, PUBLISHED, DISABLED]
+
+    VersionStatus:
+      type: string
+      enum: [DRAFT, VERIFIED, PUBLISHED, ROLLED_BACK]
+
+    RunType:
+      type: string
+      enum: [DEBUG, SIMULATION, FORMAL]
+
+    RunStatus:
+      type: string
+      enum: [QUEUED, RUNNING, SUCCESS, FAILED, WAITING_MANUAL]
+
+    NodeType:
+      type: string
+      enum: [WEB_SOURCE, FILE_UPLOAD, PROCESSING, OUTPUT]
+
+    CreateTaskRequest:
+      type: object
+      required:
+        - task_code
+        - task_name
+        - category
+        - owner
+        - enabled
+        - trigger_type
+        - work_dir
+      properties:
+        task_code:
+          type: string
+        task_name:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        owner:
+          type: string
+        enabled:
+          type: boolean
+        trigger_type:
+          type: string
+          enum: [MANUAL, CRON]
+        cron_expr:
+          type: string
+          nullable: true
+        work_dir:
+          type: string
+        default_params:
+          type: object
+          additionalProperties: true
+        ai_enabled:
+          type: boolean
+        ai_scenario_template_id:
+          type: string
+          nullable: true
+
+    UpdateTaskRequest:
+      type: object
+      properties:
+        task_name:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        trigger_type:
+          type: string
+          enum: [MANUAL, CRON]
+        cron_expr:
+          type: string
+          nullable: true
+        default_params:
+          type: object
+          additionalProperties: true
+        ai_enabled:
+          type: boolean
+        ai_scenario_template_id:
+          type: string
+          nullable: true
+
+    CreateTaskResponse:
+      type: object
+      properties:
+        task_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        created_at:
+          type: string
+          format: date-time
+
+    RunTaskRequest:
+      type: object
+      required: [version_id, run_type]
+      properties:
+        version_id:
+          type: string
+        run_type:
+          $ref: '#/components/schemas/RunType'
+        params:
+          type: object
+          additionalProperties: true
+
+    RunTaskResponse:
+      type: object
+      properties:
+        run_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/RunStatus'
+
+    CreateNodeRequest:
+      type: object
+      required: [node_type, node_code, node_name, config]
+      properties:
+        node_type:
+          $ref: '#/components/schemas/NodeType'
+        node_code:
+          type: string
+        node_name:
+          type: string
+        config:
+          type: object
+          additionalProperties: true
+  responses:
+    BadRequest:
+      description: 请求参数错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: 权限不足
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: 状态冲突
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: 服务内部错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,114 @@
+tasks:
+  post:
+    tags: [Tasks]
+    summary: 创建任务
+    operationId: createTask
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas.yaml#/CreateTaskRequest
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: ../components/schemas.yaml#/BaseResponse
+                - type: object
+                  properties:
+                    data:
+                      $ref: ../components/schemas.yaml#/CreateTaskData
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+      '409': { $ref: ../components/responses.yaml#/Conflict }
+      '500': { $ref: ../components/responses.yaml#/InternalError }
+  get:
+    tags: [Tasks]
+    summary: 任务列表
+    operationId: listTasks
+    parameters:
+      - $ref: ../components/parameters.yaml#/Page
+      - $ref: ../components/parameters.yaml#/PageSize
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/BaseResponse
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '403': { $ref: ../components/responses.yaml#/Forbidden }
+
+taskById:
+  get:
+    tags: [Tasks]
+    summary: 任务详情
+    operationId: getTask
+    parameters:
+      - $ref: ../components/parameters.yaml#/TaskId
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/BaseResponse
+      '404': { $ref: ../components/responses.yaml#/NotFound }
+  patch:
+    tags: [Tasks]
+    summary: 更新任务
+    operationId: updateTask
+    parameters:
+      - $ref: ../components/parameters.yaml#/TaskId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/BaseResponse
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
+
+taskRun:
+  post:
+    tags: [Tasks, Runs]
+    summary: 手工触发任务
+    operationId: runTask
+    parameters:
+      - $ref: ../components/parameters.yaml#/TaskId
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [version_id, run_type]
+            properties:
+              version_id: { type: string }
+              run_type:
+                type: string
+                enum: [DEBUG, SIMULATION, FORMAL]
+              params:
+                type: object
+                additionalProperties: true
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/BaseResponse
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
+      '409': { $ref: ../components/responses.yaml#/Conflict }

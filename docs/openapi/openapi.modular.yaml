@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info:
+  title: 浏览器自动采集与智能数据加工任务平台 MVP API（模块化）
+  version: 0.2.0
+  description: 模块化 OpenAPI 草案，按 paths/components 拆分，便于多人协作。
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+paths:
+  /tasks:
+    $ref: ./paths/tasks.yaml#/tasks
+  /tasks/{task_id}:
+    $ref: ./paths/tasks.yaml#/taskById
+  /tasks/{task_id}:run:
+    $ref: ./paths/tasks.yaml#/taskRun
+  /runs:
+    $ref: ./paths/runs.yaml#/runs
+  /runs/{run_id}:
+    $ref: ./paths/runs.yaml#/runById
+  /runs/{run_id}/nodes/{run_node_id}:retry:
+    $ref: ./paths/runs.yaml#/retryRunNode
+components:
+  schemas:
+    $ref: ./components/schemas.yaml
+  responses:
+    $ref: ./components/responses.yaml
+  parameters:
+    $ref: ./components/parameters.yaml
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

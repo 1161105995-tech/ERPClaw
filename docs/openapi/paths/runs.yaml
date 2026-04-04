@@ -1,0 +1,57 @@
+runs:
+  get:
+    tags: [Runs]
+    summary: 运行列表
+    operationId: listRuns
+    parameters:
+      - name: task_id
+        in: query
+        schema: { type: string }
+      - name: status
+        in: query
+        schema:
+          $ref: ../components/schemas.yaml#/RunStatus
+      - $ref: ../components/parameters.yaml#/Page
+      - $ref: ../components/parameters.yaml#/PageSize
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/BaseResponse
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+
+runById:
+  get:
+    tags: [Runs]
+    summary: 运行详情
+    operationId: getRun
+    parameters:
+      - $ref: ../components/parameters.yaml#/RunId
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/BaseResponse
+      '404': { $ref: ../components/responses.yaml#/NotFound }
+
+retryRunNode:
+  post:
+    tags: [Runs]
+    summary: 节点重试
+    operationId: retryRunNode
+    parameters:
+      - $ref: ../components/parameters.yaml#/RunId
+      - $ref: ../components/parameters.yaml#/RunNodeId
+    responses:
+      '200':
+        description: OK
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas.yaml#/BaseResponse
+      '404': { $ref: ../components/responses.yaml#/NotFound }
+      '409': { $ref: ../components/responses.yaml#/Conflict }
